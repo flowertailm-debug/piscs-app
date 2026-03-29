@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PISCS">
+<meta name="theme-color" content="#1a2744">
+<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTgwIj48cmVjdCB3aWR0aD0iMTgwIiBoZWlnaHQ9IjE4MCIgcng9IjQwIiBmaWxsPSIjMWEyNzQ0Ii8+PHRleHQgeD0iOTAiIHk9IjEwOCIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSI2MCIgZm9udC13ZWlnaHQ9IjgwMCIgZmlsbD0iI2ZmZiIgdGV4dC1hbmNob3I9Im1pZGRsZSI+UHg8L3RleHQ+PC9zdmc+">
+<link rel="manifest" href="manifest.json">
+<title>PISCS Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'IBM Plex Sans', 'Noto Sans JP', sans-serif;
+    background: linear-gradient(180deg, #eef2f9 0%, #dfe6f0 100%);
+    min-height: 100vh;
+    min-height: 100dvh;
+    overscroll-behavior: none;
+  }
+  input::placeholder { color: #b0bac9; }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .header {
+    background: #1a2744;
+    padding: 14px 18px 16px;
+    padding-top: max(14px, env(safe-area-inset-top));
+    color: #fff;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .header-icon {
+    width: 36px; height: 36px; border-radius: 8px;
+    background: linear-gradient(135deg, #4299e1, #2c5282);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 800; font-family: 'IBM Plex Mono', monospace;
+    flex-shrink: 0;
+  }
+  .header-title { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+  .header-sub { font-size: 11px; color: #8a9cc0; font-weight: 500; margin-top: 1px; }
+
+  .body { padding: 16px 14px 32px; max-width: 480px; margin: 0 auto; }
+
+  .card {
+    background: #fff; border-radius: 14px; padding: 18px 16px;
+    box-shadow: 0 1px 4px rgba(26,39,68,0.06);
+  }
+
+  .field-label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.08em; color: #7a8599; margin-bottom: 6px;
+  }
+  .field-wrap {
+    position: relative; border: 2px solid #d2d8e3; border-radius: 10px;
+    background: #fff; transition: border-color 0.2s; margin-bottom: 16px;
+  }
+  .field-wrap.open { border-color: #2c5282; }
+  .field-wrap input {
+    width: 100%; padding: 12px 14px; border: none; border-radius: 10px;
+    font-size: 15px; outline: none; background: transparent;
+    font-family: 'IBM Plex Sans', 'Noto Sans JP', sans-serif; color: #1a202c;
+  }
+  .clear-btn {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    background: none; border: none; cursor: pointer; font-size: 18px;
+    color: #a0aec0; padding: 4px;
+  }
+  .dropdown {
+    position: absolute; top: 100%; left: -2px; right: -2px;
+    max-height: 220px; overflow-y: auto; background: #fff;
+    border: 2px solid #2c5282; border-top: 1px solid #e2e8f0;
+    border-radius: 0 0 10px 10px; z-index: 50;
+    box-shadow: 0 8px 24px rgba(44,82,130,0.12);
+  }
+  .dropdown-item {
+    padding: 10px 14px; cursor: pointer; border-bottom: 1px solid #f0f3f8;
+    transition: background 0.15s;
+  }
+  .dropdown-item:active { background: #f0f5ff; }
+  .drug-name { font-size: 14px; font-weight: 600; color: #1a202c; }
+  .drug-name-en { font-weight: 400; color: #718096; margin-left: 6px; font-size: 13px; }
+  .cyp-tag {
+    display: inline-block; margin-right: 6px; margin-top: 2px;
+    background: #edf2f7; border-radius: 4px; padding: 1px 6px;
+    font-size: 10px; font-weight: 600; font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .result-card {
+    background: #fff; border-radius: 14px; overflow: hidden;
+    margin-top: 8px; animation: slideUp 0.3s ease-out;
+  }
+  .result-header { padding: 20px 18px; display: flex; align-items: center; justify-content: space-between; }
+  .result-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+  .result-value { font-size: 40px; font-weight: 800; font-family: 'IBM Plex Mono', monospace; line-height: 1.1; margin-top: 4px; }
+  .result-value span { font-size: 16px; font-weight: 600; }
+  .result-badge { color: #fff; border-radius: 8px; padding: 8px 16px; font-size: 15px; font-weight: 700; }
+
+  .detail-section { padding: 16px 18px; }
+  .detail-title { font-size: 11px; font-weight: 700; color: #7a8599; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 10px; }
+  .cyp-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px; margin-bottom: 6px; background: #f8fafc;
+    border-radius: 8px; font-family: 'IBM Plex Mono', monospace;
+  }
+  .cyp-row .cyp-label { font-size: 14px; font-weight: 700; }
+  .cyp-row .cyp-vals { text-align: right; font-size: 13px; }
+
+  .formula-section {
+    padding: 12px 18px; background: #f8fafc; border-top: 1px solid #edf2f7;
+  }
+  .formula-title { font-size: 11px; font-weight: 700; color: #a0aec0; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.08em; }
+  .formula-text { font-size: 12px; color: #4a5568; font-family: 'IBM Plex Mono', monospace; line-height: 1.8; word-break: break-all; }
+
+  .no-match {
+    margin-top: 12px; background: #fff; border-radius: 14px; padding: 24px 18px;
+    text-align: center; border: 2px solid #e2e8f0; animation: slideUp 0.3s ease-out;
+  }
+
+  .info-footer {
+    margin-top: 20px; padding: 14px 16px; background: rgba(255,255,255,0.6);
+    border-radius: 10px; font-size: 11px; color: #8a9cc0; line-height: 1.7;
+  }
+  .info-footer strong { color: #5a6b8a; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">Px</div>
+  <div>
+    <div class="header-title">PISCS Calculator</div>
+    <div class="header-sub">薬物相互作用 AUC変動比予測</div>
+  </div>
+</div>
+
+<div class="body">
+  <div class="card">
+    <div id="substrate-field"></div>
+    <div id="inhibitor-field"></div>
+  </div>
+  <div id="result-area"></div>
+
+  <div class="info-footer">
+    <strong>PISCS計算式</strong><br>
+    <span style="font-family:'IBM Plex Mono',monospace">AUC比 = 1 / ( Σ(CRi / IRi) + (1 − ΣCRi) )</span><br><br>
+    <strong>判定基準</strong><br>
+    影響なし(&lt;1.25倍) ／ 軽度(1.25〜2倍) ／ 中等度(2〜5倍) ／ 強力(≥5倍)<br><br>
+    <span style="font-size:10px;color:#b0bac9">※CR/IR値はHisaka et al.の公開文献に基づく参考値です。臨床判断には原著論文の確認を推奨します。</span>
+  </div>
+</div>
+
+<script>
+// ─── Data ───
+const SUBSTRATES = [
+  { id:"s01", name:"ミダゾラム", en:"Midazolam", cr:{"3A4":0.96} },
+  { id:"s02", name:"トリアゾラム", en:"Triazolam", cr:{"3A4":0.96} },
+  { id:"s03", name:"シンバスタチン", en:"Simvastatin", cr:{"3A4":0.95} },
+  { id:"s04", name:"ロバスタチン", en:"Lovastatin", cr:{"3A4":0.93} },
+  { id:"s05", name:"ニフェジピン", en:"Nifedipine", cr:{"3A4":0.90} },
+  { id:"s06", name:"フェロジピン", en:"Felodipine", cr:{"3A4":0.90} },
+  { id:"s07", name:"タクロリムス", en:"Tacrolimus", cr:{"3A4":0.85} },
+  { id:"s08", name:"シクロスポリン", en:"Cyclosporine", cr:{"3A4":0.73} },
+  { id:"s09", name:"アムロジピン", en:"Amlodipine", cr:{"3A4":0.70} },
+  { id:"s10", name:"アピキサバン", en:"Apixaban", cr:{"3A4":0.50} },
+  { id:"s11", name:"アトルバスタチン", en:"Atorvastatin", cr:{"3A4":0.50} },
+  { id:"s12", name:"ワルファリン(S体)", en:"S-Warfarin", cr:{"2C9":0.80} },
+  { id:"s13", name:"オメプラゾール", en:"Omeprazole", cr:{"2C19":0.80,"3A4":0.10} },
+  { id:"s14", name:"ランソプラゾール", en:"Lansoprazole", cr:{"2C19":0.60,"3A4":0.30} },
+  { id:"s15", name:"ボリコナゾール", en:"Voriconazole", cr:{"2C19":0.70,"3A4":0.15} },
+  { id:"s16", name:"メトプロロール", en:"Metoprolol", cr:{"2D6":0.75} },
+  { id:"s17", name:"フレカイニド", en:"Flecainide", cr:{"2D6":0.60} },
+  { id:"s18", name:"リスペリドン", en:"Risperidone", cr:{"2D6":0.65,"3A4":0.20} },
+  { id:"s19", name:"カルバマゼピン", en:"Carbamazepine", cr:{"3A4":0.75} },
+  { id:"s20", name:"エプレレノン", en:"Eplerenone", cr:{"3A4":0.85} },
+];
+
+const INHIBITORS = [
+  { id:"i01", name:"イトラコナゾール", en:"Itraconazole", ir:{"3A4":10.8} },
+  { id:"i02", name:"ケトコナゾール", en:"Ketoconazole", ir:{"3A4":10.4} },
+  { id:"i03", name:"ボリコナゾール", en:"Voriconazole", ir:{"3A4":7.0,"2C19":4.0} },
+  { id:"i04", name:"クラリスロマイシン", en:"Clarithromycin", ir:{"3A4":8.0} },
+  { id:"i05", name:"エリスロマイシン", en:"Erythromycin", ir:{"3A4":3.5} },
+  { id:"i06", name:"ジルチアゼム", en:"Diltiazem", ir:{"3A4":3.8} },
+  { id:"i07", name:"ベラパミル", en:"Verapamil", ir:{"3A4":2.7} },
+  { id:"i08", name:"フルコナゾール", en:"Fluconazole", ir:{"3A4":3.5,"2C9":2.0,"2C19":3.0} },
+  { id:"i09", name:"パロキセチン", en:"Paroxetine", ir:{"2D6":10.0} },
+  { id:"i10", name:"フルオキセチン", en:"Fluoxetine", ir:{"2D6":7.0,"2C19":2.0} },
+  { id:"i11", name:"フルボキサミン", en:"Fluvoxamine", ir:{"2C19":5.0,"3A4":1.5} },
+  { id:"i12", name:"シメチジン", en:"Cimetidine", ir:{"3A4":1.4,"2D6":1.5} },
+  { id:"i13", name:"グレープフルーツジュース", en:"Grapefruit juice", ir:{"3A4":1.5} },
+  { id:"i14", name:"ミコナゾール", en:"Miconazole", ir:{"2C9":3.0} },
+  { id:"i15", name:"リトナビル", en:"Ritonavir", ir:{"3A4":18.0,"2D6":1.5} },
+  { id:"i16", name:"コビシスタット", en:"Cobicistat", ir:{"3A4":9.5} },
+];
+
+// ─── State ───
+let state = { substrateId: null, inhibitorId: null };
+
+// ─── PISCS Calc ───
+function calcPISCS(sub, inh) {
+  const entries = Object.entries(sub.cr);
+  let fSum = 0, crTotal = 0;
+  const details = [];
+  for (const [cyp, cr] of entries) {
+    crTotal += cr;
+    const ir = inh.ir[cyp] || 1;
+    fSum += cr / ir;
+    details.push({ cyp, cr, ir, affected: ir > 1 });
+  }
+  const rem = 1 - crTotal;
+  return { aucRatio: 1 / (fSum + Math.max(rem, 0)), details, rem };
+}
+
+function riskOf(r) {
+  if (r < 1.25) return { lv:"影響なし", c:"#4a9e6d", bg:"#e8f5ee" };
+  if (r < 2.0)  return { lv:"軽度",   c:"#b8860b", bg:"#fef9e7" };
+  if (r < 5.0)  return { lv:"中等度", c:"#d35400", bg:"#fdf0e6" };
+  return { lv:"強力", c:"#c0392b", bg:"#fce4e4" };
+}
+
+// ─── Dropdown Component ───
+function createDropdown(containerId, label, drugs, dataKey, onSelect) {
+  const container = document.getElementById(containerId);
+  let open = false, query = "";
+
+  function render() {
+    const sel = drugs.find(d => d.id === state[dataKey]);
+    const filtered = drugs.filter(d =>
+      d.name.includes(query) || d.en.toLowerCase().includes(query.toLowerCase())
+    );
+
+    container.innerHTML = `
+      <div class="field-label">${label}</div>
+      <div class="field-wrap ${open ? 'open' : ''}">
+        <input type="text" id="${dataKey}-input"
+          value="${open ? query : (sel ? sel.name + ' (' + sel.en + ')' : '')}"
+          placeholder="薬剤名を検索...">
+        ${sel && !open ? '<button class="clear-btn" id="'+dataKey+'-clear">×</button>' : ''}
+        ${open ? `<div class="dropdown">${
+          filtered.length === 0
+            ? '<div style="padding:12px 14px;color:#a0aec0;font-size:14px">該当なし</div>'
+            : filtered.map(d => {
+                const keys = Object.keys(d.cr || d.ir || {});
+                return `<div class="dropdown-item" data-id="${d.id}">
+                  <div class="drug-name">${d.name}<span class="drug-name-en">${d.en}</span></div>
+                  <div>${keys.map(k => `<span class="cyp-tag">CYP${k}: ${d.cr ? 'CR ' + d.cr[k] : 'IR ' + d.ir[k]}</span>`).join('')}</div>
+                </div>`;
+              }).join('')
+        }</div>` : ''}
+      </div>
+    `;
+
+    const input = document.getElementById(dataKey + '-input');
+    input.addEventListener('focus', () => { open = true; query = ""; render(); });
+    input.addEventListener('input', (e) => { query = e.target.value; render(); });
+
+    const clearBtn = document.getElementById(dataKey + '-clear');
+    if (clearBtn) clearBtn.addEventListener('click', () => {
+      state[dataKey] = null; query = ""; open = false; render(); onSelect();
+    });
+
+    container.querySelectorAll('.dropdown-item').forEach(el => {
+      el.addEventListener('click', () => {
+        state[dataKey] = el.dataset.id; open = false; query = ""; render(); onSelect();
+      });
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!container.contains(e.target) && open) { open = false; render(); }
+  });
+
+  render();
+}
+
+// ─── Result Rendering ───
+function renderResult() {
+  const area = document.getElementById('result-area');
+  const sub = SUBSTRATES.find(s => s.id === state.substrateId);
+  const inh = INHIBITORS.find(i => i.id === state.inhibitorId);
+
+  if (!sub || !inh) { area.innerHTML = ''; return; }
+
+  const subCyps = Object.keys(sub.cr);
+  const inhCyps = Object.keys(inh.ir);
+  const hasMatch = subCyps.some(c => inhCyps.includes(c));
+
+  if (!hasMatch) {
+    area.innerHTML = `<div class="no-match">
+      <div style="font-size:28px;margin-bottom:8px">—</div>
+      <div style="font-size:14px;font-weight:600;color:#4a5568">共通するCYP分子種なし</div>
+      <div style="font-size:12px;color:#a0aec0;margin-top:4px">この組み合わせではPISCSによる予測対象外です</div>
+    </div>`;
+    return;
+  }
+
+  const r = calcPISCS(sub, inh);
+  const risk = riskOf(r.aucRatio);
+  const aff = r.details.filter(d => d.affected);
+  const unaff = r.details.filter(d => !d.affected);
+
+  area.innerHTML = `
+    <div class="result-card" style="border:2px solid ${risk.c}22">
+      <div class="result-header" style="background:${risk.bg}">
+        <div>
+          <div class="result-label" style="color:${risk.c}">予測AUC変動比</div>
+          <div class="result-value" style="color:${risk.c}">${r.aucRatio.toFixed(2)}<span>倍</span></div>
+        </div>
+        <div class="result-badge" style="background:${risk.c}">${risk.lv}</div>
+      </div>
+      <div class="detail-section">
+        <div class="detail-title">相互作用の内訳</div>
+        ${aff.map(d => `<div class="cyp-row" style="border-left:3px solid ${risk.c}">
+          <div class="cyp-label" style="color:#2d3748">CYP${d.cyp}</div>
+          <div class="cyp-vals"><span style="color:#718096">CR </span><span style="font-weight:700;color:#2d3748">${d.cr}</span><span style="color:#cbd5e0;margin:0 6px">|</span><span style="color:#718096">IR </span><span style="font-weight:700;color:${risk.c}">${d.ir}</span></div>
+        </div>`).join('')}
+        ${unaff.map(d => `<div class="cyp-row" style="border-left:3px solid #e2e8f0">
+          <div><span class="cyp-label" style="color:#a0aec0">CYP${d.cyp}</span><span style="font-size:11px;color:#cbd5e0;margin-left:8px">影響なし</span></div>
+          <div class="cyp-vals" style="color:#a0aec0">CR ${d.cr}</div>
+        </div>`).join('')}
+        ${r.rem > 0 ? `<div class="cyp-row" style="border-left:3px solid #e2e8f0;font-size:12px;color:#a0aec0">CYP非依存経路: ${(r.rem*100).toFixed(0)}%</div>` : ''}
+      </div>
+      <div class="formula-section">
+        <div class="formula-title">計算式</div>
+        <div class="formula-text">AUC比 = 1 / (${r.details.map((d,i) => `${i>0?' + ':''}<span style="color:${d.affected?risk.c:'#a0aec0'}">${d.cr}/${d.ir}</span>`).join('')}${r.rem > 0 ? ` + <span style="color:#a0aec0">${r.rem.toFixed(2)}</span>` : ''})</div>
+      </div>
+    </div>
+  `;
+}
+
+// ─── Init ───
+createDropdown('substrate-field', '基質薬（影響を受ける薬）', SUBSTRATES, 'substrateId', renderResult);
+createDropdown('inhibitor-field', '阻害薬（影響を与える薬）', INHIBITORS, 'inhibitorId', renderResult);
+</script>
+</body>
+</html>
